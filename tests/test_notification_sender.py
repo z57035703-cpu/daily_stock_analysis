@@ -85,6 +85,23 @@ def _fake_feishu_client(*side_effects):
 class TestDiscordSender(unittest.TestCase):
     """Unit tests for DiscordSender."""
 
+    def test_format_for_discord_converts_tables_and_rules(self):
+        raw = (
+            "### 📈 当日行情\n\n"
+            "| 收盤 | 昨收 | 漲跌幅 |\n"
+            "|------|------|-------|\n"
+            "| 92.85 | 90.30 | 2.82% |\n\n"
+            "| 價格指標 | 當前價 |\n"
+            "|---------|------|\n"
+            "| MA5 | 90.06 |\n\n"
+            "---"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertNotIn("|------|", formatted)
+        self.assertNotIn("---", formatted)
+        self.assertIn("• **收盤** 92.85｜**昨收** 90.30｜**漲跌幅** 2.82%", formatted)
+        self.assertIn("• **MA5**：90.06", formatted)
+
     def test_send_returns_false_when_not_configured(self):
         cfg = _config()
         sender = DiscordSender(cfg)
@@ -968,6 +985,23 @@ class TestFeishuSender(unittest.TestCase):
 class TestEmailSender(unittest.TestCase):
     """Unit tests for EmailSender (config and receiver logic; send path covered via service)."""
 
+    def test_format_for_discord_converts_tables_and_rules(self):
+        raw = (
+            "### 📈 当日行情\n\n"
+            "| 收盤 | 昨收 | 漲跌幅 |\n"
+            "|------|------|-------|\n"
+            "| 92.85 | 90.30 | 2.82% |\n\n"
+            "| 價格指標 | 當前價 |\n"
+            "|---------|------|\n"
+            "| MA5 | 90.06 |\n\n"
+            "---"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertNotIn("|------|", formatted)
+        self.assertNotIn("---", formatted)
+        self.assertIn("• **收盤** 92.85｜**昨收** 90.30｜**漲跌幅** 2.82%", formatted)
+        self.assertIn("• **MA5**：90.06", formatted)
+
     def test_send_returns_false_when_not_configured(self):
         cfg = _config()
         sender = EmailSender(cfg)
@@ -1096,6 +1130,23 @@ class TestEmailSender(unittest.TestCase):
 
 class TestNtfySender(unittest.TestCase):
     """Unit tests for NtfySender."""
+
+    def test_format_for_discord_converts_tables_and_rules(self):
+        raw = (
+            "### 📈 当日行情\n\n"
+            "| 收盤 | 昨收 | 漲跌幅 |\n"
+            "|------|------|-------|\n"
+            "| 92.85 | 90.30 | 2.82% |\n\n"
+            "| 價格指標 | 當前價 |\n"
+            "|---------|------|\n"
+            "| MA5 | 90.06 |\n\n"
+            "---"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertNotIn("|------|", formatted)
+        self.assertNotIn("---", formatted)
+        self.assertIn("• **收盤** 92.85｜**昨收** 90.30｜**漲跌幅** 2.82%", formatted)
+        self.assertIn("• **MA5**：90.06", formatted)
 
     def test_send_returns_false_when_not_configured(self):
         cfg = _config()
@@ -1294,6 +1345,23 @@ class TestNtfySender(unittest.TestCase):
 
 class TestGotifySender(unittest.TestCase):
     """Unit tests for GotifySender."""
+
+    def test_format_for_discord_converts_tables_and_rules(self):
+        raw = (
+            "### 📈 当日行情\n\n"
+            "| 收盤 | 昨收 | 漲跌幅 |\n"
+            "|------|------|-------|\n"
+            "| 92.85 | 90.30 | 2.82% |\n\n"
+            "| 價格指標 | 當前價 |\n"
+            "|---------|------|\n"
+            "| MA5 | 90.06 |\n\n"
+            "---"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertNotIn("|------|", formatted)
+        self.assertNotIn("---", formatted)
+        self.assertIn("• **收盤** 92.85｜**昨收** 90.30｜**漲跌幅** 2.82%", formatted)
+        self.assertIn("• **MA5**：90.06", formatted)
 
     def test_send_returns_false_when_not_configured(self):
         cfg = _config()
@@ -1776,6 +1844,23 @@ class TestCustomWebhookSender(unittest.TestCase):
 class TestPushoverSender(unittest.TestCase):
     """Unit tests for PushoverSender."""
 
+    def test_format_for_discord_converts_tables_and_rules(self):
+        raw = (
+            "### 📈 当日行情\n\n"
+            "| 收盤 | 昨收 | 漲跌幅 |\n"
+            "|------|------|-------|\n"
+            "| 92.85 | 90.30 | 2.82% |\n\n"
+            "| 價格指標 | 當前價 |\n"
+            "|---------|------|\n"
+            "| MA5 | 90.06 |\n\n"
+            "---"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertNotIn("|------|", formatted)
+        self.assertNotIn("---", formatted)
+        self.assertIn("• **收盤** 92.85｜**昨收** 90.30｜**漲跌幅** 2.82%", formatted)
+        self.assertIn("• **MA5**：90.06", formatted)
+
     def test_send_returns_false_when_not_configured(self):
         cfg = _config()
         sender = PushoverSender(cfg)
@@ -1899,6 +1984,23 @@ class TestServerchan3Sender(unittest.TestCase):
 
 class TestSlackSender(unittest.TestCase):
     """Unit tests for SlackSender."""
+
+    def test_format_for_discord_converts_tables_and_rules(self):
+        raw = (
+            "### 📈 当日行情\n\n"
+            "| 收盤 | 昨收 | 漲跌幅 |\n"
+            "|------|------|-------|\n"
+            "| 92.85 | 90.30 | 2.82% |\n\n"
+            "| 價格指標 | 當前價 |\n"
+            "|---------|------|\n"
+            "| MA5 | 90.06 |\n\n"
+            "---"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertNotIn("|------|", formatted)
+        self.assertNotIn("---", formatted)
+        self.assertIn("• **收盤** 92.85｜**昨收** 90.30｜**漲跌幅** 2.82%", formatted)
+        self.assertIn("• **MA5**：90.06", formatted)
 
     def test_send_returns_false_when_not_configured(self):
         cfg = _config()
@@ -2152,6 +2254,23 @@ class TestTelegramSender(unittest.TestCase):
 
         self.assertEqual(mock_post.call_count, 3)
         self.assertEqual(mock_sleep.call_args_list, [mock.call(37), mock.call(37)])
+
+    def test_format_for_discord_converts_tables_and_rules(self):
+        raw = (
+            "### 📈 当日行情\n\n"
+            "| 收盤 | 昨收 | 漲跌幅 |\n"
+            "|------|------|-------|\n"
+            "| 92.85 | 90.30 | 2.82% |\n\n"
+            "| 價格指標 | 當前價 |\n"
+            "|---------|------|\n"
+            "| MA5 | 90.06 |\n\n"
+            "---"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertNotIn("|------|", formatted)
+        self.assertNotIn("---", formatted)
+        self.assertIn("• **收盤** 92.85｜**昨收** 90.30｜**漲跌幅** 2.82%", formatted)
+        self.assertIn("• **MA5**：90.06", formatted)
 
     def test_send_returns_false_when_not_configured(self):
         cfg = _config()

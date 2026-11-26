@@ -6,8 +6,15 @@ Discord 发送提醒服务
 1. 通过 webhook 或 Discord bot API 发送 Discord 消息
 """
 import logging
+import re
 import time
 from typing import Optional
+
+try:
+    from opencc import OpenCC
+    _OPENCC_S2TWP = OpenCC("s2twp.json")
+except Exception:
+    _OPENCC_S2TWP = None
 
 import requests
 
@@ -47,6 +54,57 @@ class DiscordSender:
         self._webhook_verify_ssl = getattr(config, 'webhook_verify_ssl', True)
 
     @staticmethod
+    def _format_for_discord(content: str) -> str:
+        """Convert Markdown tables and noisy rules into Discord-friendly lines."""
+        lines = content.splitlines()
+        out: list[str] = []
+        i = 0
+        sep_re = re.compile(r"^\|[\s:\-|]+\|$")
+
+        while i < len(lines):
+            line = lines[i]
+            stripped = line.strip()
+
+            if stripped == "---":
+                out.append("")
+                i += 1
+                continue
+
+            # Detect Markdown table block: header row + separator row
+            if (
+                stripped.startswith("|")
+                and stripped.endswith("|")
+                and i + 1 < len(lines)
+                and sep_re.match(lines[i + 1].strip())
+            ):
+                headers = [c.strip() for c in stripped.strip("|").split("|")]
+                i += 2
+                while i < len(lines):
+                    row_str = lines[i].strip()
+                    if not (row_str.startswith("|") and row_str.endswith("|")):
+                        break
+                    cells = [c.strip() for c in row_str.strip("|").split("|")]
+                    if len(cells) == 2:
+                        k, v = cells[0], cells[1]
+                        label = k if "**" in k else f"**{k}**"
+                        out.append(f"• {label}：{v}")
+                    else:
+                        pairs = [
+                            f"**{h}** {c}" if h else c
+                            for h, c in zip(headers, cells)
+                            if c
+                        ]
+                        if pairs:
+                            out.append("• " + "｜".join(pairs))
+                    i += 1
+                continue
+
+            out.append(line)
+            i += 1
+
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+    @staticmethod
     def _normalize_max_words(value) -> int:
         try:
             configured = int(value)
@@ -75,6 +133,10 @@ class DiscordSender:
         if not sanitized_content:
             logger.warning("Discord message content is empty, skipping notification")
             return False
+
+        sanitized_content = self._format_for_discord(sanitized_content)
+        if _OPENCC_S2TWP is not None:
+            sanitized_content = _OPENCC_S2TWP.convert(sanitized_content)
 
         # 分割内容，避免单条消息超过 Discord 限制
         chunks = self._split_discord_content(sanitized_content)
