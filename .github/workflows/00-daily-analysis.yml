@@ -573,13 +573,29 @@ jobs:
             python main.py $FORCE_RUN_ARG
           fi
       
+      - name: 將分析報告轉為台灣繁體中文
+        id: traditional_reports
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install --only-binary=:all: OpenCC==1.4.2
+          python - <<'PYTHON'
+          from pathlib import Path
+
+          from opencc import OpenCC
+
+          converter = OpenCC("s2twp.json")
+          for report in Path("reports").glob("*.md"):
+              content = report.read_text(encoding="utf-8")
+              report.write_text(converter.convert(content), encoding="utf-8")
+          PYTHON
+
       - name: 上传分析报告
         uses: actions/upload-artifact@v6
         if: always()
         with:
           name: analysis-reports-${{ github.run_number }}
           path: |
-            reports/
+            ${{ steps.traditional_reports.outcome == 'success' && 'reports/' || '' }}
             logs/
           retention-days: 30
       
