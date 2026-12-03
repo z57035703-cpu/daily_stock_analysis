@@ -93,17 +93,30 @@ class TestDiscordSender(unittest.TestCase):
             "**資料限制**:\n"
             "- quote: fallback\n"
             "- technical: partial\n\n"
+            "資料限制:\n"
+            "151.72美元為降級估算價，輸入所列漲跌幅與成交量也不作為2026-12-03已發生的交易事實。\n"
+            "技術指標含即時疊加提示，無法確認所列均線均為上一完整日線重算結果；具體價位執行前需複核。\n"
+            "主力資金流向資料缺失，無法判斷。\n"
+            "quote: fallback\n"
+            "technical: partial\n\n"
+            "**置信度理由**: 已進入盤後，完整日線可用於復盤；但報價來源降級，技術資料部分可用且混有盤中即時覆蓋，關鍵價位需以正式日線複核，因此置信度為中。\n\n"
             "### 資料邊界\n"
             "- TWOII: 行情缺失"
         )
         formatted = DiscordSender._format_for_discord(raw)
         self.assertIn("收漲2.02%，成交2,165.43萬股。", formatted)
         self.assertIn("報價顯示動態本益比25.94倍。", formatted)
+        self.assertIn("已進入盤後，完整日線可用於復盤。", formatted)
         self.assertNotIn("資料缺失", formatted)
         self.assertNotIn("無法判斷", formatted)
         self.assertNotIn("計算口徑未核實", formatted)
         self.assertNotIn("TWOII: 行情缺失", formatted)
         self.assertNotIn("quote: fallback", formatted)
+        self.assertNotIn("technical: partial", formatted)
+        self.assertNotIn("降級估算價", formatted)
+        self.assertNotIn("即時疊加", formatted)
+        self.assertNotIn("報價來源降級", formatted)
+        self.assertNotIn("資料限制", formatted)
         self.assertNotIn("籌碼分佈", formatted)
 
     def test_format_for_discord_converts_tables_and_rules(self):
