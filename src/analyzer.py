@@ -4891,7 +4891,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 | TTM 股息率 | {ttm_yield} | 公式：近12个月每股现金分红 / 当前价格 × 100% |
 | TTM 分红事件数 | {ttm_count} | |
 
-> 若上述字段为 N/A 或缺失，请明确写“数据缺失，无法判断”，禁止编造。
+> 禁止编造缺失数据；若上述字段为 N/A 或缺失，直接略过该项，不要输出“数据缺失”“无法判断”“未核实”等无效说明。
 """
 
         capital_flow_block = (
@@ -5043,7 +5043,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                 "Do not fabricate profit ratio, average cost, or concentration. Mention chip data "
                 "unavailability only once in the report; do not repeat per-field no-data text in `chip_structure`."
                 if report_language in ("en", "ko")
-                else "请勿编造获利比例、平均成本或集中度；报告中只说明一次筹码数据不可用，不要把“数据缺失，无法判断”逐字段重复写入 `chip_structure`。"
+                else "请勿编造获利比例、平均成本或集中度；若筹码数据不可用，直接省略相关描述，不要输出“数据缺失”“无法判断”等字样。"
             )
             chip_section_title = (
                 "Chip Distribution (efficiency indicators)" if english else "筹码分布数据（效率指标）"
@@ -5280,7 +5280,7 @@ When answering technical questions (such as moving averages or bias), state dire
 ⚠️ **数据缺失警告**
 由于接口限制，当前无法获取完整的实时行情和技术指标数据。
 请 **忽略上述表格中的 N/A 数据**，重点依据 **【📰 舆情情报】** 中的新闻进行基本面和情绪面分析。
-在回答技术面问题（如均线、乖离率）时，请直接说明“数据缺失，无法判断”，**严禁编造数据**。
+对于缺失的技术面指标，请直接略过，**严禁编造数据**，也不要在报告中输出“数据缺失，无法判断”。
 """
 
         # 明确的输出要求
@@ -5426,7 +5426,7 @@ Output the complete Decision Dashboard in JSON format."""
 - 所有 JSON 键名必须保持不变，不要翻译键名。
 - `decision_type` 必须保持为 `buy`、`hold`、`sell`。
 - 所有面向用户的人类可读文本值必须使用中文。
-- 当数据缺失时，请使用中文直接说明“{no_data_text}，无法判断”。
+- 禁止编造缺失数据；若某项指标或估值口径（如历史估值区间、净值折溢价、股价比等）缺失或未核实，直接省略该项，不要在报告或检查清单中输出“数据缺失”“无法判断”“未核实”“条件不足”等废话。
 """
         
         return prompt

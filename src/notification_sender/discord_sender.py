@@ -53,9 +53,73 @@ class DiscordSender:
         )
         self._webhook_verify_ssl = getattr(config, 'webhook_verify_ssl', True)
 
+    _NOISE_MARKERS_RE = re.compile(
+        r"(?:資料缺失|数据缺失|行情缺失|未核實|未核实|未核驗|未核验|"
+        r"無法判斷|无法判断|無法確認|无法确认|無從確認|无从确认|"
+        r"不足以確認|不足以确认|不足以判斷|不足以判断|條件不足|条件不足|"
+        r"暫不可用|暂不可用|計算口徑未|计算口径未|缺乏歷史估值|缺乏历史估值|"
+        r"未納入籌碼判斷|未纳入筹码判断|quote:\s*fallback|technical:\s*partial)"
+    )
+    _NOISE_SECTION_RE = re.compile(
+        r"^(?:#{1,4}\s*(?:資料邊界|数据边界|資料限制|数据限制)|\*\*(?:資料限制|数据限制)\*\*\s*[:：])\s*$"
+    )
+    _EMPTY_LABEL_RE = re.compile(
+        r"^(?:[-*•]\s*)?(?:[⚠️✅❌🟡🟢🔴⚪📊💭📢🚨✨🎯📍💰🛑🎊💡]+\s*)?"
+        r"(?:\*\*[^*]+\*\*\s*[:：]?|[^:：\n]{1,16}[:：])\s*\*?$"
+    )
+
+    @classmethod
+    def _strip_insufficient_data_noise(cls, content: str) -> str:
+        """Remove 'insufficient data / cannot judge' filler before posting to Discord."""
+        lines = content.splitlines()
+        out: list[str] = []
+        skip_section = False
+
+        for line in lines:
+            stripped = line.strip()
+            if cls._NOISE_SECTION_RE.match(stripped):
+                skip_section = True
+                continue
+            if skip_section:
+                if stripped.startswith(("-", "*", "•")) or stripped == "":
+                    continue
+                skip_section = False
+
+            if not cls._NOISE_MARKERS_RE.search(line):
+                out.append(line)
+                continue
+
+            # Keep useful clauses in the same line while dropping filler clauses.
+            parts = re.split(r"([。；;])", line)
+            kept: list[str] = []
+            idx = 0
+            while idx < len(parts):
+                seg = parts[idx]
+                sep = parts[idx + 1] if idx + 1 < len(parts) else ""
+                idx += 2
+                if not seg.strip():
+                    continue
+                if cls._NOISE_MARKERS_RE.search(seg):
+                    # Handle "報價顯示動態本益比25.94倍，但計算口徑未核實"
+                    sub = re.split(r"[，,]\s*(?:但|且)?", seg, maxsplit=1)
+                    if len(sub) > 1 and sub[0].strip() and not cls._NOISE_MARKERS_RE.search(sub[0]):
+                        kept.append(sub[0].rstrip() + "。")
+                    continue
+                kept.append(seg + sep)
+
+            rebuilt = re.sub(r"[；;]+$", "。", "".join(kept).strip())
+            if not rebuilt or cls._EMPTY_LABEL_RE.match(rebuilt):
+                continue
+            if line.strip().endswith("*") and not rebuilt.endswith("*"):
+                rebuilt += "*"
+            out.append(rebuilt)
+
+        return "\n".join(out)
+
     @staticmethod
     def _format_for_discord(content: str) -> str:
         """Convert Markdown tables and noisy rules into Discord-friendly lines."""
+        content = DiscordSender._strip_insufficient_data_noise(content)
         lines = content.splitlines()
         out: list[str] = []
         i = 0

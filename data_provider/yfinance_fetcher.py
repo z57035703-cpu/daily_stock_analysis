@@ -15,6 +15,7 @@ YfinanceFetcher - 兜底数据源 (Priority 4)
 """
 
 import csv
+import json
 import logging
 from datetime import datetime, timedelta
 from io import StringIO
@@ -548,6 +549,76 @@ class YfinanceFetcher(BaseFetcher):
             logger.error(f"[Yfinance] Failed to fetch KR index quotes: {e}")
         return None
 
+    def _fetch_tw_otc_index_fallback(self, name: str, return_code: str) -> Optional[Dict[str, Any]]:
+        """Yahoo Finance 無 ^TWOII 時，改從櫃買中心 OpenAPI / TWSE MIS 取得櫃買指數。"""
+        headers = {
+            "User-Agent": "Mozilla/5.0 (compatible; DSA/1.0; +https://github.com/ZhuLinsen/daily_stock_analysis)",
+            "Accept": "application/json,text/plain,*/*",
+        }
+        try:
+            req = Request("https://www.tpex.org.tw/openapi/v1/tpex_index", headers=headers)
+            with urlopen(req, timeout=10) as resp:
+                rows = json.loads(resp.read().decode("utf-8", "ignore"))
+            if isinstance(rows, list) and rows:
+                latest = max(rows, key=lambda r: str(r.get("Date", "")))
+                price = float(latest["Close"])
+                change = float(latest["Change"])
+                prev_close = price - change
+                open_p = float(latest["Open"])
+                high = float(latest["High"])
+                low = float(latest["Low"])
+                change_pct = (change / prev_close) * 100 if prev_close else 0.0
+                amplitude = ((high - low) / prev_close) * 100 if prev_close else 0.0
+                return {
+                    'code': return_code,
+                    'name': name,
+                    'current': price,
+                    'change': change,
+                    'change_pct': change_pct,
+                    'open': open_p,
+                    'high': high,
+                    'low': low,
+                    'prev_close': prev_close,
+                    'volume': 0.0,
+                    'amount': 0.0,
+                    'amplitude': amplitude,
+                }
+        except Exception as e:
+            logger.warning(f"[TPEx] Failed to fetch {return_code} from tpex_index: {e}")
+
+        try:
+            req = Request("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=otc_o00.tw", headers=headers)
+            with urlopen(req, timeout=10) as resp:
+                payload = json.loads(resp.read().decode("utf-8", "ignore"))
+            msg_array = payload.get("msgArray") or []
+            if msg_array:
+                row = msg_array[0]
+                price = float(row["z"])
+                prev_close = float(row["y"])
+                change = price - prev_close
+                open_p = float(row.get("o") or price)
+                high = float(row.get("h") or price)
+                low = float(row.get("l") or price)
+                change_pct = (change / prev_close) * 100 if prev_close else 0.0
+                amplitude = ((high - low) / prev_close) * 100 if prev_close else 0.0
+                return {
+                    'code': return_code,
+                    'name': name,
+                    'current': price,
+                    'change': change,
+                    'change_pct': change_pct,
+                    'open': open_p,
+                    'high': high,
+                    'low': low,
+                    'prev_close': prev_close,
+                    'volume': float(row.get("v") or 0.0),
+                    'amount': 0.0,
+                    'amplitude': amplitude,
+                }
+        except Exception as e:
+            logger.warning(f"[TWSE-MIS] Failed to fetch {return_code} from otc_o00.tw: {e}")
+        return None
+
     def _get_tw_main_indices(self, yf) -> Optional[List[Dict[str, Any]]]:
         """获取台湾主要指数行情（加权指数 ^TWII、柜买指数 ^TWOII），复用 _fetch_yf_ticker_data。"""
         tw_indices = {
@@ -557,13 +628,16 @@ class YfinanceFetcher(BaseFetcher):
         results = []
         try:
             for code, (yf_symbol, name) in tw_indices.items():
+                item = None
                 try:
                     item = self._fetch_yf_ticker_data(yf, yf_symbol, name, code)
-                    if item:
-                        results.append(item)
-                        logger.debug(f"[Yfinance] Fetched TW index {name} succeeded")
                 except Exception as e:
                     logger.warning(f"[Yfinance] Failed to fetch TW index {name}: {e}")
+                if not item and code == 'TWOII':
+                    item = self._fetch_tw_otc_index_fallback(name, code)
+                if item:
+                    results.append(item)
+                    logger.debug(f"[Yfinance] Fetched TW index {name} succeeded")
             if results:
                 logger.info(f"[Yfinance] Fetched {len(results)} TW index quotes")
                 return results

@@ -85,6 +85,27 @@ def _fake_feishu_client(*side_effects):
 class TestDiscordSender(unittest.TestCase):
     """Unit tests for DiscordSender."""
 
+    def test_format_for_discord_strips_insufficient_data_noise(self):
+        raw = (
+            "💡 *收漲2.02%，成交2,165.43萬股。標準量比、換手率及成交額資料缺失，無法判斷。*\n\n"
+            "**籌碼**: 籌碼分佈未啟用或資料來源暫不可用，未納入籌碼判斷。\n\n"
+            "- ⚠️ 估值：報價顯示動態本益比25.94倍，但計算口徑未核實；淨值折溢價、歷史估值區間與股價淨值比資料缺失，無法判斷估值是否合理。\n\n"
+            "**資料限制**:\n"
+            "- quote: fallback\n"
+            "- technical: partial\n\n"
+            "### 資料邊界\n"
+            "- TWOII: 行情缺失"
+        )
+        formatted = DiscordSender._format_for_discord(raw)
+        self.assertIn("收漲2.02%，成交2,165.43萬股。", formatted)
+        self.assertIn("報價顯示動態本益比25.94倍。", formatted)
+        self.assertNotIn("資料缺失", formatted)
+        self.assertNotIn("無法判斷", formatted)
+        self.assertNotIn("計算口徑未核實", formatted)
+        self.assertNotIn("TWOII: 行情缺失", formatted)
+        self.assertNotIn("quote: fallback", formatted)
+        self.assertNotIn("籌碼分佈", formatted)
+
     def test_format_for_discord_converts_tables_and_rules(self):
         raw = (
             "### 📈 当日行情\n\n"

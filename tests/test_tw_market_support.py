@@ -109,6 +109,30 @@ def test_yfinance_keeps_tw_suffix_codes_and_indices() -> None:
     assert ("^TWOII", "台湾柜买指数", "TWOII") in captured
 
 
+def test_yfinance_tw_otc_index_falls_back_to_tpex() -> None:
+    fetcher = YfinanceFetcher()
+
+    def fake_fetch(_yf, yf_code, name, return_code):
+        if return_code == "TWII":
+            return {"code": "TWII", "name": name, "current": 42043.09}
+        return None
+
+    fetcher._fetch_yf_ticker_data = fake_fetch  # type: ignore[method-assign]
+    tpex_payload = b'[{"Date":"20261202","Open":"320.28","High":"329.05","Low":"307.84","Close":"310.92","Change":"-6.54"},{"Date":"20261203","Open":"311.59","High":"324.94","Low":"311.59","Close":"324.92","Change":"14.00"}]'
+    from unittest.mock import MagicMock
+    fake_resp = MagicMock()
+    fake_resp.__enter__.return_value.read.return_value = tpex_payload
+
+    with patch("data_provider.yfinance_fetcher.urlopen", return_value=fake_resp):
+        tw_indices = fetcher.get_main_indices("tw") or []
+
+    by_code = {item["code"]: item for item in tw_indices}
+    assert set(by_code.keys()) == {"TWII", "TWOII"}
+    assert by_code["TWOII"]["current"] == 324.92
+    assert by_code["TWOII"]["change"] == 14.00
+    assert abs(by_code["TWOII"]["prev_close"] - 310.92) < 1e-6
+
+
 def test_data_fetcher_manager_routes_tw_daily_only_to_yfinance() -> None:
     efinance = _FakeFetcher("EfinanceFetcher", should_fail=True)
     akshare = _FakeFetcher("AkshareFetcher", should_fail=True)

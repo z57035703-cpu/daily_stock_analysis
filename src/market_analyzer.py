@@ -2380,7 +2380,7 @@ Concept lagging: {bottom_concepts_text if bottom_concepts_text else "N/A"}"""
             indices_placeholder = indices_text if indices_text else "暂无指数数据（接口异常）"
             news_placeholder = news_text if news_text else "暂无相关新闻"
             data_boundary_requirement = (
-                "- 严格遵守数据边界：未提供涨跌家数、资金流、成交额汇总或板块榜时，不要编造或过度解读。\n"
+                "- 严格遵守数据边界：未提供涨跌家数、资金流、成交额汇总或板块榜时，不要编造或过度解读；也不要在正文中反复罗列“资料缺失”“无法判断”“无从确认”等废话，仅基于已有数据客观分析。\n"
                 if data_limits_block
                 else ""
             )
